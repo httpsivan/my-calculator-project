@@ -1,0 +1,108 @@
+
+<style>
+  .wrap { display: flex; justify-content: center; padding: 2.5rem 0; }
+  .calc { background: #1a1a2e; border-radius: 24px; width: 300px; overflow: hidden; border: 0.5px solid #2e2e4a; }
+  .display { padding: 1.75rem 1.5rem 1.25rem; text-align: right; background: #16213e; }
+  .expr { font-size: 13px; color: #7f8caa; min-height: 20px; letter-spacing: 0.02em; }
+  .result { font-size: 44px; font-weight: 500; color: #e8eaf6; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -0.03em; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 16px; }
+  .btn {
+    border: none; border-radius: 14px;
+    height: 64px; font-size: 18px; font-weight: 400;
+    cursor: pointer; transition: transform 0.08s, filter 0.08s;
+  }
+  .btn:active { transform: scale(0.91); }
+  .btn:hover { filter: brightness(1.12); }
+  .btn.num { background: #252545; color: #d0d4f0; }
+  .btn.fn { background: #EF9F27; color: #412402; font-size: 15px; }
+  .btn.op { background: #534AB7; color: #EEEDFE; font-size: 22px; }
+  .btn.eq { background: #1D9E75; color: #E1F5EE; font-size: 22px; }
+  .btn.zero { grid-column: span 2; text-align: left; padding-left: 24px; }
+</style>
+
+<div class="wrap">
+  <div class="calc">
+    <div class="display">
+      <div class="expr" id="expr"></div>
+      <div class="result" id="result">0</div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+
+<script>
+const buttons = [
+  { label: 'AC', type: 'fn', action: 'clear' },
+  { label: '+/−', type: 'fn', action: 'negate' },
+  { label: '%', type: 'fn', action: 'percent' },
+  { label: '÷', type: 'op', action: '/' },
+  { label: '7', action: '7' }, { label: '8', action: '8' }, { label: '9', action: '9' },
+  { label: '×', type: 'op', action: '*' },
+  { label: '4', action: '4' }, { label: '5', action: '5' }, { label: '6', action: '6' },
+  { label: '−', type: 'op', action: '-' },
+  { label: '1', action: '1' }, { label: '2', action: '2' }, { label: '3', action: '3' },
+  { label: '+', type: 'op', action: '+' },
+  { label: '0', action: '0', wide: true },
+  { label: '.', action: '.' },
+  { label: '=', type: 'eq', action: 'equals' },
+];
+
+let cur = '0', prev = '', op = null, fresh = false;
+
+const display = () => {
+  document.getElementById('result').textContent =
+    cur.length > 9 ? parseFloat(parseFloat(cur).toPrecision(8)).toString() : cur;
+};
+
+const compute = () => {
+  if (!op || !prev) return;
+  let a = parseFloat(prev), b = parseFloat(cur), r;
+  if (op === '+') r = a + b;
+  else if (op === '-') r = a - b;
+  else if (op === '*') r = a * b;
+  else if (op === '/') r = b === 0 ? 'Error' : a / b;
+  cur = r === 'Error' ? 'Error' : parseFloat(r.toPrecision(12)).toString();
+  op = null; prev = '';
+};
+
+const grid = document.getElementById('grid');
+buttons.forEach(b => {
+  const btn = document.createElement('button');
+  const cls = ['btn'];
+  if (b.type === 'fn') cls.push('fn');
+  else if (b.type === 'op') cls.push('op');
+  else if (b.type === 'eq') cls.push('eq');
+  else cls.push('num');
+  if (b.wide) cls.push('zero');
+  btn.className = cls.join(' ');
+  btn.textContent = b.label;
+
+  btn.addEventListener('click', () => {
+    const expr = document.getElementById('expr');
+    if (b.action === 'clear') { cur = '0'; prev = ''; op = null; fresh = false; expr.textContent = ''; }
+    else if (b.action === 'negate') { cur = cur.startsWith('-') ? cur.slice(1) : (cur !== '0' ? '-' + cur : cur); }
+    else if (b.action === 'percent') { cur = (parseFloat(cur) / 100).toString(); }
+    else if (['+','-','*','/'].includes(b.action)) {
+      if (op && !fresh) compute();
+      prev = cur; op = b.action; fresh = true;
+      const sym = {'+':'+', '-':'−', '*':'×', '/':'÷'};
+      expr.textContent = prev + ' ' + sym[op];
+    }
+    else if (b.action === 'equals') {
+      if (op) { expr.textContent = ''; compute(); fresh = false; }
+    }
+    else {
+      if (fresh || (cur === '0' && b.action !== '.')) {
+        cur = b.action === '.' ? '0.' : b.action; fresh = false;
+      } else {
+        if (b.action === '.' && cur.includes('.')) return;
+        cur += b.action;
+      }
+    }
+    display();
+  });
+  grid.appendChild(btn);
+});
+
+display();
+</script>
